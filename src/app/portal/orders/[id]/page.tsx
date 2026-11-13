@@ -3,6 +3,8 @@ import { Fragment, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
+const isPdfUrl = (url: string) => /\.pdf($|\?)/i.test(url);
+
 type RequestItem = {
   id: number;
   requestedQty: number;
@@ -15,7 +17,7 @@ type RequestItem = {
   productSeimaiWari: string | null;
   productAlcohol: string | null;
   order: { status: string } | null;
-  product: { name: string; unit1800: string | null; unit720: string | null; unitOther: string | null; jan1800: string | null; jan720: string | null; janOther: string | null; stock1800: number | null; stock720: number | null; category: string | null; sakaMai: string | null; seimaiWari: string | null; alcohol: string | null; kind: string | null; wholesalePrice1800: number | null; wholesalePrice720: number | null; wholesalePriceOther: number | null; description: string | null } | null;
+  product: { name: string; unit1800: string | null; unit720: string | null; unitOther: string | null; jan1800: string | null; jan720: string | null; janOther: string | null; stock1800: number | null; stock720: number | null; category: string | null; sakaMai: string | null; seimaiWari: string | null; alcohol: string | null; kind: string | null; wholesalePrice1800: number | null; wholesalePrice720: number | null; wholesalePriceOther: number | null; description: string | null; imageUrl: string | null } | null;
 };
 
 type OrderRequest = {
@@ -53,7 +55,7 @@ export default function PortalOrderDetailPage() {
   const [editNotes, setEditNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [descModal, setDescModal] = useState<{ name: string; description: string } | null>(null);
+  const [descModal, setDescModal] = useState<{ name: string; description: string; imageUrl: string | null } | null>(null);
   const router = useRouter();
 
   const loadOrder = () => {
@@ -261,8 +263,8 @@ export default function PortalOrderDetailPage() {
                     {item.volume === "1800ml" ? (item.product?.unit1800 ?? "—") : item.volume === "720ml" ? (item.product?.unit720 ?? "—") : (item.product?.unitOther ?? "—")}
                   </td>
                   <td className="px-3 py-2 text-center">
-                    {item.product?.description && (
-                      <button onClick={() => setDescModal({ name: item.productName ?? item.product?.name ?? "—", description: item.product!.description! })}
+                    {(item.product?.description || item.product?.imageUrl) && (
+                      <button onClick={() => setDescModal({ name: item.productName ?? item.product?.name ?? "—", description: item.product?.description ?? "", imageUrl: item.product?.imageUrl ?? null })}
                         className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 text-xs font-bold hover:bg-blue-200 transition">?</button>
                     )}
                   </td>
@@ -346,7 +348,20 @@ export default function PortalOrderDetailPage() {
       <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setDescModal(null)}>
         <div className="bg-white rounded-2xl shadow-xl p-6 max-w-sm w-full space-y-3" onClick={(e) => e.stopPropagation()}>
           <h3 className="font-bold text-gray-900">{descModal.name}</h3>
-          <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{descModal.description}</p>
+          {descModal.imageUrl && (
+            isPdfUrl(descModal.imageUrl) ? (
+              <a href={descModal.imageUrl} target="_blank" rel="noopener noreferrer"
+                className="flex items-center gap-2 text-sm text-blue-600 hover:underline">
+                <span className="text-xl">📄</span>PDFを開く
+              </a>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={descModal.imageUrl} alt={descModal.name} className="w-full max-h-64 object-cover rounded-lg" />
+            )
+          )}
+          {descModal.description && (
+            <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{descModal.description}</p>
+          )}
           <button onClick={() => setDescModal(null)} className="w-full py-2 rounded-lg text-sm font-bold text-white" style={{ background: "#1e3a8a" }}>閉じる</button>
         </div>
       </div>
