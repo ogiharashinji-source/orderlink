@@ -56,6 +56,7 @@ export default function PortalOrderDetailPage() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [descModal, setDescModal] = useState<{ name: string; description: string; imageUrl: string | null } | null>(null);
+  const [zoomImage, setZoomImage] = useState<string | null>(null);
   const router = useRouter();
 
   const loadOrder = () => {
@@ -356,7 +357,9 @@ export default function PortalOrderDetailPage() {
               </a>
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={descModal.imageUrl} alt={descModal.name} className="w-full max-h-64 object-cover rounded-lg" />
+              <img src={descModal.imageUrl} alt={descModal.name}
+                onClick={() => setZoomImage(descModal.imageUrl)}
+                className="w-full max-h-64 object-cover rounded-lg cursor-zoom-in" />
             )
           )}
           {descModal.description && (
@@ -364,6 +367,13 @@ export default function PortalOrderDetailPage() {
           )}
           <button onClick={() => setDescModal(null)} className="w-full py-2 rounded-lg text-sm font-bold text-white" style={{ background: "#1e3a8a" }}>閉じる</button>
         </div>
+      </div>
+    )}
+
+    {zoomImage && (
+      <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[60] p-4" onClick={() => setZoomImage(null)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={zoomImage} alt="" className="max-w-full max-h-full object-contain cursor-zoom-out" />
       </div>
     )}
     </>
