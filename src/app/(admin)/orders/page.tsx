@@ -43,6 +43,8 @@ export default function OrdersPage() {
   const [query, setQuery] = useState("");
   const [filterSale, setFilterSale] = useState(false);
   const [filterUnsold, setFilterUnsold] = useState(false);
+  const [filter720, setFilter720] = useState(false);
+  const [filter1800, setFilter1800] = useState(false);
   const router = useRouter();
 
   const load = useCallback(() => {
@@ -56,7 +58,12 @@ export default function OrdersPage() {
   useEffect(() => { load(); }, [load]);
 
   const hasActiveFilter = filterSale || filterUnsold;
+  const hasVolumeFilter = filter720 || filter1800;
   const matchesFilter = (o: Order, item: OrderItem) => {
+    if (hasVolumeFilter) {
+      const volumeOk = (filter720 && item.volume === "720ml") || (filter1800 && item.volume === "1800ml");
+      if (!volumeOk) return false;
+    }
     if (!hasActiveFilter) return true;
     const cancelled = o.status === "CANCELLED";
     if (filterSale && !cancelled && item.quantity >= 1) return true;
@@ -188,6 +195,14 @@ export default function OrdersPage() {
         <label className="flex items-center gap-1.5 text-sm text-gray-700 cursor-pointer">
           <input type="checkbox" checked={filterUnsold} onChange={(e) => setFilterUnsold(e.target.checked)} className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
           未販売
+        </label>
+        <label className="flex items-center gap-1.5 text-sm text-gray-700 ml-2 cursor-pointer">
+          <input type="checkbox" checked={filter720} onChange={(e) => setFilter720(e.target.checked)} className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
+          720ml
+        </label>
+        <label className="flex items-center gap-1.5 text-sm text-gray-700 cursor-pointer">
+          <input type="checkbox" checked={filter1800} onChange={(e) => setFilter1800(e.target.checked)} className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
+          1800ml
         </label>
         <div className="flex-1" />
         <button onClick={handleCsvExport} className="border border-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 shrink-0">
