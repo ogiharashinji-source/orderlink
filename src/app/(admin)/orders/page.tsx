@@ -46,6 +46,18 @@ export default function OrdersPage() {
   const [filter720, setFilter720] = useState(false);
   const [filter1800, setFilter1800] = useState(false);
   const router = useRouter();
+  const [productPicker, setProductPicker] = useState<{ id: number; name: string; category: string | null; sakaMai: string | null }[] | null>(null);
+
+  const handleSearchClick = () => {
+    if (search.trim()) { setQuery(search.trim()); return; }
+    fetch("/api/products").then((r) => r.json()).then((list) => setProductPicker(Array.isArray(list) ? list : []));
+  };
+
+  const selectProduct = (name: string) => {
+    setSearch(name);
+    setQuery(name);
+    setProductPicker(null);
+  };
 
   const load = useCallback(() => {
     const params = new URLSearchParams();
@@ -186,7 +198,7 @@ export default function OrdersPage() {
           style={{ width: "220px" }}
           className="border border-gray-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
-        <button onClick={() => setQuery(search)} className="bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-700">検索</button>
+        <button onClick={handleSearchClick} className="bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-700">検索</button>
         {query && <button onClick={() => { setSearch(""); setQuery(""); }} className="text-sm text-gray-500 hover:text-gray-700 px-2">クリア</button>}
         <label className="flex items-center gap-1.5 text-sm text-gray-700 ml-2 cursor-pointer">
           <input type="checkbox" checked={filterSale} onChange={(e) => setFilterSale(e.target.checked)} className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
@@ -332,6 +344,34 @@ export default function OrdersPage() {
           </tbody>
         </table>
       </div>
+      {productPicker && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setProductPicker(null)}>
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[70vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-5 py-3 border-b">
+              <h2 className="font-bold text-gray-900">商品を選択</h2>
+              <button onClick={() => setProductPicker(null)} className="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
+            </div>
+            <div className="overflow-y-auto">
+              {productPicker.length === 0 ? (
+                <p className="px-5 py-6 text-sm text-gray-500 text-center">登録されている商品がありません</p>
+              ) : (
+                productPicker.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => selectProduct(p.name)}
+                    className="w-full text-left px-5 py-3 border-b last:border-b-0 hover:bg-blue-50"
+                  >
+                    <div className="text-sm font-medium text-gray-900">{p.name}</div>
+                    {(p.category || p.sakaMai) && (
+                      <div className="text-xs text-gray-500 mt-0.5">{[p.category, p.sakaMai].filter(Boolean).join(" / ")}</div>
+                    )}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
