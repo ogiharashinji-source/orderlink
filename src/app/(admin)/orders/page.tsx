@@ -46,7 +46,7 @@ export default function OrdersPage() {
   const [filter720, setFilter720] = useState(false);
   const [filter1800, setFilter1800] = useState(false);
   const router = useRouter();
-  const [productPicker, setProductPicker] = useState<{ id: number; name: string; category: string | null; sakaMai: string | null }[] | null>(null);
+  const [productPicker, setProductPicker] = useState<{ id: number; name: string; category: string | null; sakaMai: string | null; seimaiWari: string | null; kind: string | null }[] | null>(null);
 
   const handleSearchClick = () => {
     if (search.trim()) { setQuery(search.trim()); return; }
@@ -346,7 +346,7 @@ export default function OrdersPage() {
       </div>
       {productPicker && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setProductPicker(null)}>
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[70vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl max-h-[70vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-3 border-b">
               <h2 className="font-bold text-gray-900">商品を選択</h2>
               <button onClick={() => setProductPicker(null)} className="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
@@ -355,18 +355,28 @@ export default function OrdersPage() {
               {productPicker.length === 0 ? (
                 <p className="px-5 py-6 text-sm text-gray-500 text-center">登録されている商品がありません</p>
               ) : (
-                productPicker.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => selectProduct(p.name)}
-                    className="w-full text-left px-5 py-3 border-b last:border-b-0 hover:bg-blue-50"
-                  >
-                    <div className="text-sm font-medium text-gray-900">{p.name}</div>
-                    {(p.category || p.sakaMai) && (
-                      <div className="text-xs text-gray-500 mt-0.5">{[p.category, p.sakaMai].filter(Boolean).join(" / ")}</div>
-                    )}
-                  </button>
-                ))
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-50 text-gray-600 sticky top-0">
+                    <tr>
+                      <th className="px-4 py-2 text-left">商品名</th>
+                      <th className="px-4 py-2 text-left">種別</th>
+                      <th className="px-4 py-2 text-left">酒米</th>
+                      <th className="px-4 py-2 text-center">精米歩合</th>
+                      <th className="px-4 py-2 text-left">種類</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {productPicker.map((p) => (
+                      <tr key={p.id} onClick={() => selectProduct(p.name)} className="border-t cursor-pointer hover:bg-blue-50">
+                        <td className="px-4 py-2.5 font-medium text-gray-900">{p.name}</td>
+                        <td className="px-4 py-2.5 text-gray-600">{p.category ?? "—"}</td>
+                        <td className="px-4 py-2.5 text-gray-600">{p.sakaMai ?? "—"}</td>
+                        <td className="px-4 py-2.5 text-center text-gray-600">{p.seimaiWari ?? "—"}</td>
+                        <td className="px-4 py-2.5 text-gray-600">{p.kind ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
             </div>
           </div>
