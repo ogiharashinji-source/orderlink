@@ -46,7 +46,7 @@ export default function OrdersPage() {
   const [filter720, setFilter720] = useState(false);
   const [filter1800, setFilter1800] = useState(false);
   const router = useRouter();
-  const [productPicker, setProductPicker] = useState<{ id: number; name: string; category: string | null; sakaMai: string | null; seimaiWari: string | null; kind: string | null }[] | null>(null);
+  const [productPicker, setProductPicker] = useState<{ id: number; name: string; category: string | null; sakaMai: string | null; seimaiWari: string | null; kind: string | null; price1800: number | null; price720: number | null; priceOther: number | null; volumeOther: string | null }[] | null>(null);
 
   const handleSearchClick = () => {
     if (search.trim()) { setQuery(search.trim()); return; }
@@ -363,6 +363,7 @@ export default function OrdersPage() {
                       <th className="px-4 py-2 text-left">酒米</th>
                       <th className="px-4 py-2 text-center">精米歩合</th>
                       <th className="px-4 py-2 text-left">種類</th>
+                      <th className="px-4 py-2 text-left">容量</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -373,6 +374,22 @@ export default function OrdersPage() {
                         <td className="px-4 py-2.5 text-gray-600">{p.sakaMai ?? "—"}</td>
                         <td className="px-4 py-2.5 text-center text-gray-600">{p.seimaiWari ?? "—"}</td>
                         <td className="px-4 py-2.5 text-gray-600">{p.kind ?? "—"}</td>
+                        <td className="px-4 py-2.5">
+                          {(() => {
+                            const vols: string[] = [];
+                            if (p.price1800 != null) vols.push("1800ml");
+                            if (p.price720 != null) vols.push("720ml");
+                            if (p.priceOther != null && p.volumeOther) vols.push(p.volumeOther.endsWith("ml") ? p.volumeOther : `${p.volumeOther}ml`);
+                            if (vols.length === 0) return <span className="text-gray-600">—</span>;
+                            return (
+                              <div className="flex flex-wrap gap-1">
+                                {vols.map((v) => (
+                                  <span key={v} className={`text-xs font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${v === "1800ml" ? "bg-amber-100 text-amber-700" : v === "720ml" ? "bg-sky-100 text-sky-700" : "bg-purple-100 text-purple-700"}`}>{v}</span>
+                                ))}
+                              </div>
+                            );
+                          })()}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
