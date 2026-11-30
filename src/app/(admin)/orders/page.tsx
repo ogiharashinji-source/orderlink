@@ -198,18 +198,18 @@ export default function OrdersPage() {
         </label>
         <label className="flex items-center gap-1.5 text-sm text-gray-700 ml-2 cursor-pointer">
           <input type="checkbox" checked={filter720} onChange={(e) => setFilter720(e.target.checked)} className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
-          720ml
+          720
         </label>
         <label className="flex items-center gap-1.5 text-sm text-gray-700 cursor-pointer">
           <input type="checkbox" checked={filter1800} onChange={(e) => setFilter1800(e.target.checked)} className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
-          1800ml
+          1800
         </label>
         <div className="flex-1" />
         <button onClick={handleCsvExport} className="border border-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 shrink-0">
           CSV出力
         </button>
         <button onClick={handleSagawaCsvExport} className="border border-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 shrink-0">
-          佐川急便用CSV出力
+          佐川CSV
         </button>
       </div>
 
