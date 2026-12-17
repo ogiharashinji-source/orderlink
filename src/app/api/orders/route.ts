@@ -3,6 +3,17 @@ import { prisma } from "@/lib/prisma";
 import { getAdminCompanyId } from "@/lib/adminAuth";
 import { nextOrderSequence, datePrefix } from "@/lib/orderSequence";
 
+// 確定時点の卸売値をスナップショットする（後で商品マスタの価格が変わっても過去の受注表示は変わらないようにする）
+function wholesalePriceFor(
+  product: { wholesalePrice1800: number | null; wholesalePrice720: number | null; wholesalePriceOther: number | null } | null | undefined,
+  volume: string | null | undefined
+): number | null {
+  if (!product) return null;
+  if (volume === "1800ml") return product.wholesalePrice1800 ?? null;
+  if (volume === "720ml") return product.wholesalePrice720 ?? null;
+  return product.wholesalePriceOther ?? null;
+}
+
 export async function GET(req: NextRequest) {
   const companyId = await getAdminCompanyId(req);
   if (!companyId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -64,7 +75,7 @@ export async function POST(req: NextRequest) {
   const productIds = (items as ItemInput[]).map((i) => Number(i.productId));
   const products = await prisma.product.findMany({
     where: { id: { in: productIds } },
-    select: { id: true, name: true, category: true, sakaMai: true, seimaiWari: true, alcohol: true },
+    select: { id: true, name: true, category: true, sakaMai: true, seimaiWari: true, alcohol: true, wholesalePrice1800: true, wholesalePrice720: true, wholesalePriceOther: true },
   });
   const productMap = Object.fromEntries(products.map((p) => [p.id, p]));
 
@@ -106,6 +117,7 @@ export async function POST(req: NextRequest) {
   for (let idx = 0; idx < (items as ItemInput[]).length; idx++) {
     const item    = (items as ItemInput[])[idx];
     const product = productMap[Number(item.productId)];
+    const wholesalePrice = wholesalePriceFor(product, item.volume);
     const totalAmount = Number(item.quantity) * Number(item.unitPrice);
     const orderSeq = idx === 0 ? firstSeq : await nextOrderSequence();
 
@@ -126,6 +138,7 @@ export async function POST(req: NextRequest) {
             productSakaMai:  product?.sakaMai  ?? null,
             quantity:  Number(item.quantity),
             unitPrice: Number(item.unitPrice),
+            wholesalePrice,
             volume:    item.volume ?? null,
           }],
         },
@@ -146,6 +159,7 @@ export async function POST(req: NextRequest) {
           requestedQty: Number(item.quantity),
           confirmedQty: Number(item.quantity),
           unitPrice:    Number(item.unitPrice),
+          wholesalePrice,
           volume:       item.volume ?? null,
           order:        { connect: { id: order.id } },
         },

@@ -238,6 +238,7 @@ model RequestItem {
   requestedQty    Int
   confirmedQty    Int?
   unitPrice       Float
+  wholesalePrice  Float?       // 確定時点の卸売値（商品マスタの後の値上げ・値下げの影響を受けないスナップショット）
   orderId         Int?         @unique
   order           Order?       @relation(fields: [orderId], references: [id])
   createdAt       DateTime     @default(now())
@@ -347,6 +348,7 @@ model OrderItem {
   productAlcohol   String?
   quantity        Int
   unitPrice       Float
+  wholesalePrice  Float?       // 受注確定時点の卸売値（商品マスタの後の値上げ・値下げの影響を受けないスナップショット）
   volume          String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt

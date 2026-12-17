@@ -10,6 +10,7 @@ type RequestItem = {
   requestedQty: number;
   confirmedQty: number | null;
   unitPrice: number;
+  wholesalePrice: number | null;
   volume: string | null;
   productName: string | null;
   productCategory: string | null;
@@ -97,10 +98,14 @@ export default function PortalOrderDetailPage() {
       : (item.product?.unitOther ?? "1")
     ) || 1;
 
-  const getWholesalePrice = (item: RequestItem): number | null =>
-    item.volume === "1800ml" ? (item.product?.wholesalePrice1800 ?? null)
-    : item.volume === "720ml" ? (item.product?.wholesalePrice720 ?? null)
-    : (item.product?.wholesalePriceOther ?? null);
+  // 受注確定時にスナップショットされた卸売値を優先する（商品マスタの後の値上げ・値下げの影響を受けない）。
+  // スナップショットがない過去データ（この機能追加より前の受注）だけ、現在の商品マスタの値にフォールバックする。
+  const getWholesalePrice = (item: RequestItem): number | null => {
+    if (item.wholesalePrice != null) return item.wholesalePrice;
+    if (item.volume === "1800ml") return item.product?.wholesalePrice1800 ?? null;
+    if (item.volume === "720ml") return item.product?.wholesalePrice720 ?? null;
+    return item.product?.wholesalePriceOther ?? null;
+  };
 
   const currentQtys = editing
     ? editQtys

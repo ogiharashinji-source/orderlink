@@ -7,6 +7,7 @@ type OrderItem = {
   id: number;
   quantity: number;
   unitPrice: number;
+  wholesalePrice: number | null;
   volume: string | null;
   productName: string | null;
   productCategory: string | null;
@@ -28,6 +29,15 @@ type Order = {
   customer: { name: string; company: string | null; memberNumber: string | null } | null;
   items: OrderItem[];
 };
+
+// 受注確定時にスナップショットされた卸売値を優先する（商品マスタの後の値上げ・値下げの影響を受けない）。
+// スナップショットがない過去データ（この機能追加より前の受注）だけ、現在の商品マスタの値にフォールバックする。
+function getWholesalePrice(item: OrderItem): number | null {
+  if (item.wholesalePrice != null) return item.wholesalePrice;
+  if (item.volume === "1800ml") return item.product?.wholesalePrice1800 ?? null;
+  if (item.volume === "720ml") return item.product?.wholesalePrice720 ?? null;
+  return item.product?.wholesalePriceOther ?? null;
+}
 
 const oneMonthAgo = () => {
   const d = new Date();
@@ -97,11 +107,7 @@ export default function OrdersPage() {
         const sakaMai = item.productSakaMai ?? item.product?.sakaMai ?? "";
         const volume = item.volume ?? "";
         const retailPrice = item.unitPrice;
-        const wholesalePrice = item.volume === "1800ml"
-          ? (item.product?.wholesalePrice1800 ?? "")
-          : item.volume === "720ml"
-          ? (item.product?.wholesalePrice720 ?? "")
-          : (item.product?.wholesalePriceOther ?? "");
+        const wholesalePrice = getWholesalePrice(item) ?? "";
         const lot = parseInt(
           item.volume === "1800ml" ? (item.product?.unit1800 ?? "1")
           : item.volume === "720ml" ? (item.product?.unit720 ?? "1")
@@ -141,11 +147,7 @@ export default function OrdersPage() {
           : item.volume === "720ml" ? (item.product?.unit720 ?? "1")
           : (item.product?.unitOther ?? "1")
         ) || 1;
-        const wp = item.volume === "1800ml"
-          ? item.product?.wholesalePrice1800
-          : item.volume === "720ml"
-          ? item.product?.wholesalePrice720
-          : item.product?.wholesalePriceOther;
+        const wp = getWholesalePrice(item);
         const wholesale = typeof wp === "number" ? wp : 0;
         entry.qty += item.quantity;
         if (wholesale > 0) entry.taxInc += Math.floor(item.quantity * lot * wholesale * 1.1);
@@ -306,11 +308,7 @@ export default function OrdersPage() {
                       {/* 卸売値 */}
                       <td className="px-4 py-3 text-center text-sm text-gray-700">
                         {(() => {
-                          const wp = item.volume === "1800ml"
-                            ? item.product?.wholesalePrice1800
-                            : item.volume === "720ml"
-                            ? item.product?.wholesalePrice720
-                            : item.product?.wholesalePriceOther;
+                          const wp = getWholesalePrice(item);
                           return wp != null ? `¥${wp.toLocaleString()}` : "—";
                         })()}
                       </td>

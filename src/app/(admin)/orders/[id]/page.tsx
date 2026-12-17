@@ -23,6 +23,7 @@ type OrderDetail = {
     id: number;
     quantity: number;
     unitPrice: number;
+    wholesalePrice: number | null;
     volume: string | null;
     productName: string | null;
     productCategory: string | null;
@@ -36,6 +37,15 @@ type OrderDetail = {
     } | null;
   }>;
 };
+
+// 受注確定時にスナップショットされた卸売値を優先する（商品マスタの後の値上げ・値下げの影響を受けない）。
+// スナップショットがない過去データ（この機能追加より前の受注）だけ、現在の商品マスタの値にフォールバックする。
+function getWholesalePrice(item: OrderDetail["items"][number]): number | null {
+  if (item.wholesalePrice != null) return item.wholesalePrice;
+  if (item.volume === "1800ml") return item.product?.wholesalePrice1800 ?? null;
+  if (item.volume === "720ml") return item.product?.wholesalePrice720 ?? null;
+  return item.product?.wholesalePriceOther ?? null;
+}
 
 export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -105,7 +115,7 @@ export default function OrderDetailPage() {
             {order.items.map((item) => {
               const lot = item.volume === "1800ml" ? (item.product?.unit1800 ?? "—") : item.volume === "720ml" ? (item.product?.unit720 ?? "—") : (item.product?.unitOther ?? "—");
               const lotNum = parseInt(item.volume === "1800ml" ? (item.product?.unit1800 ?? "1") : item.volume === "720ml" ? (item.product?.unit720 ?? "1") : (item.product?.unitOther ?? "1")) || 1;
-              const wp = item.volume === "1800ml" ? (item.product?.wholesalePrice1800 ?? null) : item.volume === "720ml" ? (item.product?.wholesalePrice720 ?? null) : (item.product?.wholesalePriceOther ?? null);
+              const wp = getWholesalePrice(item);
               const subtotal = wp != null ? item.quantity * lotNum * wp : null;
               return (
                 <tr key={item.id} className="border-t border-gray-100">
@@ -145,7 +155,7 @@ export default function OrderDetailPage() {
             {(() => {
               const total = order.status === "CANCELLED" ? 0 : order.items.reduce((sum, item) => {
                 const lotNum = parseInt(item.volume === "1800ml" ? (item.product?.unit1800 ?? "1") : item.volume === "720ml" ? (item.product?.unit720 ?? "1") : (item.product?.unitOther ?? "1")) || 1;
-                const wp = item.volume === "1800ml" ? (item.product?.wholesalePrice1800 ?? null) : item.volume === "720ml" ? (item.product?.wholesalePrice720 ?? null) : (item.product?.wholesalePriceOther ?? null);
+                const wp = getWholesalePrice(item);
                 if (wp == null) return sum;
                 return sum + item.quantity * lotNum * wp;
               }, 0);

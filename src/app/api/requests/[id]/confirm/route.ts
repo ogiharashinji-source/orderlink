@@ -3,6 +3,20 @@ import { prisma } from "@/lib/prisma";
 import { nextOrderSequence, datePrefix, seqFromRequestNumber } from "@/lib/orderSequence";
 import { sendOrderConfirmationEmail } from "@/lib/mailer";
 
+type WholesalePriceProduct = {
+  wholesalePrice1800: number | null;
+  wholesalePrice720: number | null;
+  wholesalePriceOther: number | null;
+} | null | undefined;
+
+// 確定時点の卸売値をスナップショットする（後で商品マスタの価格が変わっても過去の受注表示は変わらないようにする）
+function wholesalePriceFor(product: WholesalePriceProduct, volume: string | null): number | null {
+  if (!product) return null;
+  if (volume === "1800ml") return product.wholesalePrice1800 ?? null;
+  if (volume === "720ml") return product.wholesalePrice720 ?? null;
+  return product.wholesalePriceOther ?? null;
+}
+
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
@@ -24,19 +38,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     adminReply?: string;
   };
 
-  // confirmedQty を全商品に保存（0 含む）
-  await Promise.all(
-    confirmedItems.map((i) =>
-      prisma.requestItem.update({
-        where: { id: i.requestItemId },
-        data: { confirmedQty: i.confirmedQty },
-      })
-    )
-  );
-
   // 販売数0（在庫なし）の商品も Order として残す（受注管理から消えないようにするため）
   const validItems = confirmedItems;
   const itemMap = Object.fromEntries(request.items.map((i) => [i.id, i]));
+
+  // confirmedQty と、確定時点の卸売値スナップショットを全商品に保存（0 含む）
+  await Promise.all(
+    confirmedItems.map((i) => {
+      const ri = itemMap[i.requestItemId];
+      return prisma.requestItem.update({
+        where: { id: i.requestItemId },
+        data: { confirmedQty: i.confirmedQty, wholesalePrice: wholesalePriceFor(ri?.product, ri?.volume ?? null) },
+      });
+    })
+  );
 
   // 商品ごとに 1 Order を作成（Order.requestId で OrderRequest と紐づける）
   const createdOrders: { orderNumber: string; orderId: number }[] = [];
@@ -77,6 +92,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
             productAlcohol:    ri.productAlcohol    ?? ri.product?.alcohol    ?? null,
             quantity:  i.confirmedQty,
             unitPrice: i.unitPrice,
+            wholesalePrice: wholesalePriceFor(ri.product, ri.volume ?? null),
             volume:    ri.volume ?? null,
           }],
         },
