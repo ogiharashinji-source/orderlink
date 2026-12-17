@@ -580,7 +580,8 @@ export default function RequestsPage() {
         </table>
       </div>
 
-      {bulkMode && (() => {
+      {(() => {
+        // ソート・絞り込み後の表示内容（flatRows）に対する合計なので、ソートや検索・容量絞り込みをしても常に今見えている分の合計になる
         const totalRequested = flatRows.reduce((s, { item }) => s + item.requestedQty, 0);
         const totalEntered = flatRows.reduce((s, { item }) => {
           const v = bulkQtys[item.id];
@@ -590,15 +591,19 @@ export default function RequestsPage() {
           <div className="flex flex-col items-end gap-2">
             <p className="text-sm text-gray-600">
               希望ケース合計：<span className="font-bold text-gray-900">{totalRequested}</span>
-              　／　入力合計ケース数：<span className="font-bold text-gray-900">{totalEntered}</span>
+              {bulkMode && (
+                <>　／　入力合計ケース数：<span className="font-bold text-gray-900">{totalEntered}</span></>
+              )}
             </p>
-            <button
-              onClick={() => handleBulkConfirm(flatRows)}
-              disabled={bulkSubmitting}
-              className="bg-blue-600 text-white px-8 py-2.5 rounded-lg text-sm font-bold hover:bg-blue-700 disabled:opacity-50"
-            >
-              {bulkSubmitting ? "確定中..." : "確定する"}
-            </button>
+            {bulkMode && (
+              <button
+                onClick={() => handleBulkConfirm(flatRows)}
+                disabled={bulkSubmitting}
+                className="bg-blue-600 text-white px-8 py-2.5 rounded-lg text-sm font-bold hover:bg-blue-700 disabled:opacity-50"
+              >
+                {bulkSubmitting ? "確定中..." : "確定する"}
+              </button>
+            )}
           </div>
         );
       })()}
