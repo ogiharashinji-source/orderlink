@@ -32,17 +32,19 @@ type ModalState = {
   modalQtys: Record<number, string>;
 } | null;
 
+function byMemberNumber(a: { req: OrderRequest }, b: { req: OrderRequest }) {
+  const an = a.req.customer.memberNumber;
+  const bn = b.req.customer.memberNumber;
+  if (!an && !bn) return 0;
+  if (!an) return 1;
+  if (!bn) return -1;
+  return an.localeCompare(bn, "ja", { numeric: true });
+}
+
 function downloadExcel(flatRows: { req: OrderRequest; item: RequestItem }[]) {
   const headers = ["リクエスト日", "会員コード", "会社名", "商品", "種別", "酒米", "容量", "小売値", "卸売値", "ロット", "希望ケース"];
   // 表示内容（検索・会員・容量の絞り込み）はそのまま反映しつつ、出力順は常に会員コード順に固定する
-  const sorted = [...flatRows].sort((a, b) => {
-    const an = a.req.customer.memberNumber;
-    const bn = b.req.customer.memberNumber;
-    if (!an && !bn) return 0;
-    if (!an) return 1;
-    if (!bn) return -1;
-    return an.localeCompare(bn, "ja", { numeric: true });
-  });
+  const sorted = [...flatRows].sort(byMemberNumber);
   const rows = sorted.map(({ req, item }) => {
     const wp = item.volume === "1800ml"
       ? item.product?.wholesalePrice1800
@@ -397,7 +399,10 @@ export default function RequestsPage() {
         let flatRows = filteredRequests
           .flatMap((req) => req.items.map((item) => ({ req, item })))
           .filter(({ item }) => !selectedVolume || item.volume === selectedVolume);
-        if (volumeSort) {
+        if (bulkMode) {
+          // 一括編集画面では会員コード順に並べ直す
+          flatRows = [...flatRows].sort(byMemberNumber);
+        } else if (volumeSort) {
           const volumeMl = (v: string | null) => v ? parseInt(v) || 0 : -1;
           flatRows = [...flatRows].sort((a, b) => {
             const diff = volumeMl(a.item.volume) - volumeMl(b.item.volume);
