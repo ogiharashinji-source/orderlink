@@ -414,9 +414,9 @@ export default function RequestsPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <h1 className="text-2xl font-bold text-gray-900">リクエスト一覧</h1>
-                {requests.length > 0 && (
+                {flatRows.length > 0 && (
                   <span className="bg-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-full">
-                    {requests.length}件
+                    {flatRows.length}件
                   </span>
                 )}
                 <div className="relative">
